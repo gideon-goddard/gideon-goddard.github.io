@@ -6,7 +6,7 @@
 - README.md: project vision
 - TODO.md: planned work
 - PROGRESS.md: this file
-
+- index.html: static loading screen shell (backdrop, tip panel, progress bar, reveal animation)
 ## In progress
 
 (none yet)

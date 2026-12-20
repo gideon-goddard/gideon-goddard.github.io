@@ -1,7 +1,7 @@
 # TODO
 
-- [ ] Scaffold static HTML page with loading-screen layout
-- [ ] Add CSS: full-screen backdrop, tip panel, progress bar
+- [x] Scaffold static HTML page with loading-screen layout
+- [x] Add CSS: full-screen backdrop, tip panel, progress bar
 - [ ] Fetch random Wikipedia image + caption via API
 - [ ] Render tip: image, caption, attribution
 - [ ] Animate progress bar that fills slowly but never reaches 100%
