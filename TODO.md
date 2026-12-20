@@ -8,4 +8,4 @@
 - [x] Queue tips at a slow, steady interval
 - [x] Handle image load errors / missing captions gracefully
 - [x] Polish: typography, colors, transitions, responsive sizing
-- [ ] Deploy to GitHub Pages
+- [x] Deploy to GitHub Pages (~ https://gideon-goddard.github.io/earth.html)
