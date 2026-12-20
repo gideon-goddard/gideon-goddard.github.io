@@ -23,7 +23,7 @@
     position: relative;
   }
 
-  /* Backdrop: subtle paper shadow */
+  /* Subtle backdrop so the screen is never blank */
   .backdrop {
     position: fixed;
     inset: 0;
@@ -34,7 +34,7 @@
     transform: translateZ(0);
   }
 
-  /* Tip panel: centered article card */
+  /* Centered tip panel */
   .tips {
     position: relative;
     z-index: 1;
@@ -46,6 +46,7 @@
     gap: 1rem;
   }
 
+  /* Article card holding image + caption + attribution */
   .tip-card {
     background: #fff;
     border: 1px solid #a2a9b1;
@@ -92,7 +93,7 @@
     padding-top: 0.5rem;
   }
 
-  /* Per-image timer bar at bottom — Wikipedia blue */
+  /* Per-image timer bar at bottom */
   .progress {
     position: relative;
     z-index: 1;
@@ -106,10 +107,10 @@
     height: 100%;
     width: 0%;
     background: #0645ad;
-    transition: none;
+    transition: width 200ms linear;
   }
 
-  /* Loading state before first tip arrives */
+  /* Fallback text before first tip arrives */
   .empty {
     color: #54595d;
     font-size: 1rem;
@@ -117,7 +118,7 @@
     padding-top: 4vh;
   }
 
-  /* Now loading Earth... with animated ellipsis */
+  /* "Now loading Earth..." with animated ellipsis */
   .loading {
     color: #54595d;
     font-size: 1rem;
@@ -142,10 +143,10 @@
   }
 
   @keyframes ellipsis {
-    0% { content: ''; }
-    25% { content: '.'; }
-    50% { content: '..'; }
-    75% { content: '...'; }
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
     100% { content: ''; }
   }
 </style>
@@ -154,13 +155,13 @@
   <div class="backdrop"></div>
 
   <main class="tips">
-    <div class="tip-card" id="tip">
-      <img class="tip-image" id="tip-image" alt="Loading...">
-      <p class="tip-caption" id="tip-caption">Loading Earth...</p>
-      <p class="tip-attribution" id="tip-attribution">Wikipedia</p>
+    <div class="tip-card" id="tip-card">
+      <img class="tip-image" id="tip-image" alt="">
+      <p class="tip-caption" id="tip-caption"></p>
+      <p class="tip-attribution" id="tip-attribution"></p>
     </div>
     <div class="empty" id="empty">Fetching tip</div>
-    <div class="loading" id="loading">Now loading Earth<span class="dots">...</span></div>
+    <div class="loading" id="loading">Now loading Earth<span class="dots"></span></div>
   </main>
 
   <div class="progress">
@@ -168,16 +169,16 @@
   </div>
 
 <script>
-  // Earth Loading Screen application logic
-  // - Fetches random Wikipedia images (File namespace) with captions
-  // - Renders them as slow-loading tips
-  // - Progress bar creeps toward 99% but never reaches 100%
+  // Earth Loading Screen
+  // Fetches random Wikipedia images with full-sentence captions,
+  // crossfades between them, and shows a per-image timer bar.
 
   const API = 'https://en.wikipedia.org/w/api.php';
   const IMAGE_WIDTH = 800;
   const TIP_INTERVAL_MS = 8000;
+  const FADE_MS = 600;
 
-  const tipEl = document.getElementById('tip');
+  const cardEl = document.getElementById('tip-card');
   const imageEl = document.getElementById('tip-image');
   const captionEl = document.getElementById('tip-caption');
   const attributionEl = document.getElementById('tip-attribution');
@@ -186,126 +187,126 @@
   const fillEl = document.getElementById('progress-fill');
 
   let tipStartTime = 0;
-  let loading = false;
+  let lastTipTime = 0;
+  let fetching = false;
 
+  // Strip HTML tags from Wikipedia extmetadata values.
   function stripHtml(html) {
     if (!html) return '';
     const doc = new DOMParser().parseFromString(html, 'text/html');
     return doc.body.textContent.trim();
   }
-  // A "full sentence" caption: at least 10 chars, ends with terminal punctuation,
-  // and is not just a bare file name or location tag.
+
+  // A "full sentence" caption: at least 10 chars, ends with terminal
+  // punctuation, and is not just a bare file name.
   function hasFullSentenceCaption(caption) {
     if (!caption || caption.length < 10) return false;
     const trimmed = caption.trim();
     if (!/[.!?]$/.test(trimmed)) return false;
-    // Reject captions that are essentially just a file name.
     if (/^(File|Image):/.test(trimmed)) return false;
     return true;
   }
 
-  async function loadNextTip() {
-    // Keep fetching until we get a tip with a full-sentence caption.
-    let tip;
-    do {
-      tip = await fetchRandomTip();
-    } while (tip && !hasFullSentenceCaption(tip.caption));
-    if (tip) {
-      renderTip(tip);
-      tipStartTime = Date.now();
-    }
+  // Fetch one random Wikipedia File: page with image + metadata.
+  async function fetchRandomTip() {
+    const params = new URLSearchParams({
+      action: 'query',
+      generator: 'random',
+      grnnamespace: '6',      // File namespace
+      grnlimit: '1',
+      prop: 'imageinfo',
+      iiprop: 'url|extmetadata|size',
+      iiurlwidth: String(IMAGE_WIDTH),
+      format: 'json',
+      origin: '*'
+    });
+    // Cache-bust so Wikipedia returns a new random image each request.
+    params.set('_', String(Date.now()));
+
+    const res = await fetch(`${API}?${params}`, { mode: 'cors' });
+    if (!res.ok) throw new Error(`Wikipedia API ${res.status}`);
+
+    const data = await res.json();
+    const pages = data.query && data.query.pages;
+    if (!pages) throw new Error('No pages returned');
+
+    const page = Object.values(pages)[0];
+    const info = (page.imageinfo && page.imageinfo[0]) || {};
+    const url = info.thumburl || info.url;
+    if (!url) throw new Error('No image URL');
+
+    const ext = info.extmetadata || {};
+    return {
+      url,
+      caption: stripHtml(ext.ImageDescription && ext.ImageDescription.value),
+      artist: stripHtml(ext.Artist && ext.Artist.value),
+      credit: stripHtml(ext.Credit && ext.Credit.value),
+      license: stripHtml(ext.LicenseShortName && ext.LicenseShortName.value)
+    };
   }
 
-  async function fetchRandomTip() {
-    if (loading) return null;
-    loading = true;
+  // Keep fetching until a tip with a full-sentence caption is found.
+  async function loadNextTip() {
+    fetching = true;
     loadingEl.classList.add('visible');
     emptyEl.hidden = true;
-    try {
-      const params = new URLSearchParams({
-        action: 'query',
-        generator: 'random',
-        grnnamespace: '6',        // File namespace
-        grnlimit: '1',
-        prop: 'imageinfo',
-        iiprop: 'url|extmetadata|size',
-        format: 'json',
-        origin: '*'
-      });
-      // Cache-bust so Wikipedia doesn't return the same random image repeatedly.
-      params.set('_', String(Date.now()));
-      const res = await fetch(`${API}?${params}`, { mode: 'cors' });
-      if (!res.ok) throw new Error(`Wikipedia API ${res.status}`);
-      const data = await res.json();
-      const pages = data.query && data.query.pages;
-      if (!pages) throw new Error('No pages returned');
-      const page = Object.values(pages)[0];
-      const info = (page.imageinfo && page.imageinfo[0]) || {};
-      const url = info.thumburl || info.url;
-      if (!url) throw new Error('No image URL');
 
-      const ext = info.extmetadata || {};
-      const caption = stripHtml(ext.ImageDescription && ext.ImageDescription.value);
-      const artist = stripHtml(ext.Artist && ext.Artist.value);
-      const credit = stripHtml(ext.Credit && ext.Credit.value);
-      const license = stripHtml(ext.LicenseShortName && ext.LicenseShortName.value);
+    let tip;
+    do {
+      try {
+        tip = await fetchRandomTip();
+      } catch (err) {
+        console.error('Failed to fetch Wikipedia tip:', err);
+        tip = null;
+      }
+    } while (!tip || !hasFullSentenceCaption(tip.caption));
 
-      return { url, caption, artist, credit, license };
-    } catch (err) {
-      console.error('Failed to fetch Wikipedia tip:', err);
-      return null;
-    } finally {
-      loadingEl.classList.remove('visible');
-      loading = false;
-    }
-  }
+    loadingEl.classList.remove('visible');
+    fetching = false;
 
-  function renderTip(tip) {
-    emptyEl.hidden = true;
-
-    // Fade out current card first.
-    tipEl.classList.remove('visible');
+    // Crossfade: fade out, swap content, fade in.
+    cardEl.classList.remove('visible');
     imageEl.classList.remove('loaded');
 
-    // Wait for the fade-out transition to complete before swapping content,
-    // so the old image fades out as the new one fades in (crossfade).
     setTimeout(() => {
       imageEl.alt = tip.caption || 'Wikipedia image';
-
       captionEl.textContent = tip.caption || 'Earth.';
 
       const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
       attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
 
-      // Attach handlers before assigning src so cached loads are not missed.
       imageEl.onload = () => {
         imageEl.classList.add('loaded');
-        tipEl.classList.add('visible');
+        cardEl.classList.add('visible');
       };
       imageEl.onerror = () => {
+        // Bad image — move on to the next tip immediately.
         loadNextTip();
       };
 
       imageEl.src = tip.url;
-    }, 600);
+    }, FADE_MS);
+
+    tipStartTime = Date.now();
+    lastTipTime = Date.now();
   }
 
+  // Timer bar: fills 0→100% over the tip interval, then resets.
   function tickTimer() {
     const elapsed = Date.now() - tipStartTime;
     const pct = Math.min(100, (elapsed / TIP_INTERVAL_MS) * 100);
     fillEl.style.width = `${pct}%`;
   }
 
-  function loop(now) {
+  function loop() {
     tickTimer();
-    if (Date.now() - lastTipTime >= TIP_INTERVAL_MS) {
-      lastTipTime = Date.now();
+    if (Date.now() - lastTipTime >= TIP_INTERVAL_MS && !fetching) {
       loadNextTip();
     }
     requestAnimationFrame(loop);
   }
 
-  // Start: load first tip immediately, then on a slow interval.
+  // Start.
   tipStartTime = Date.now();
   lastTipTime = Date.now();
   loadNextTip();
