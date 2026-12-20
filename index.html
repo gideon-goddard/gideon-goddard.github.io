@@ -178,10 +178,11 @@
         grnlimit: '1',
         prop: 'imageinfo',
         iiprop: 'url|extmetadata|size',
-        iiurlwidth: String(IMAGE_WIDTH),
         format: 'json',
         origin: '*'
       });
+      // Cache-bust so Wikipedia doesn't return the same random image repeatedly.
+      params.set('_', String(Date.now()));
       const res = await fetch(`${API}?${params}`, { mode: 'cors' });
       if (!res.ok) throw new Error(`Wikipedia API ${res.status}`);
       const data = await res.json();
