@@ -73,6 +73,7 @@
     object-fit: contain;
     display: block;
     background: #fff;
+    cursor: pointer;
   }
 
   .tip-caption {
@@ -149,6 +150,105 @@
     75%  { content: '...'; }
     100% { content: ''; }
   }
+
+  /* History menu */
+  .history-btn {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 100;
+    background: #fff;
+    border: 1px solid #a2a9b1;
+    color: #202122;
+    padding: 0.5rem 1rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .history-btn:hover {
+    background: #eaecf0;
+  }
+
+  .history-panel {
+    position: fixed;
+    top: 3.5rem;
+    right: 1rem;
+    z-index: 100;
+    width: 320px;
+    max-height: 70vh;
+    background: #fff;
+    border: 1px solid #a2a9b1;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+  }
+
+  .history-panel.open {
+    display: flex;
+  }
+
+  .history-header {
+      imageEl.onload = () => {
+        imageEl.classList.add('loaded');
+        cardEl.classList.add('visible');
+      };
+      imageEl.onerror = () => {
+        // Bad image — move on to the next tip immediately.
+        loadNextTip();
+      };
+
+      imageEl.dataset.title = tip.title;
+      imageEl.src = tip.url;
+    border-bottom: 1px solid #eaecf0;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #54595d;
+  }
+
+  .history-list {
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .history-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #eaecf0;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .history-item:last-child {
+    border-bottom: none;
+  }
+
+  .history-item:hover {
+    background: #fafafa;
+  }
+
+  .history-item-title {
+    color: #0645ad;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  .history-item-caption {
+    color: #54595d;
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .history-item-time {
+    color: #a2a9b1;
+    font-size: 0.75rem;
+  }
 </style>
 </head>
 <body>
@@ -168,15 +268,25 @@
     <div class="progress-fill" id="progress-fill"></div>
   </div>
 
+  <button class="history-btn" id="history-btn">History</button>
+  <div class="history-panel" id="history-panel">
+    <div class="history-header">Viewing history</div>
+    <ul class="history-list" id="history-list"></ul>
+  </div>
+
 <script>
   // Earth Loading Screen
   // Fetches random Wikipedia images with full-sentence captions,
-  // crossfades between them, and shows a per-image timer bar.
+  // crossfades between them, shows a per-image timer bar,
+  // clicks open the Wikipedia article, and keeps a cookie-backed history.
 
   const API = 'https://en.wikipedia.org/w/api.php';
   const IMAGE_WIDTH = 800;
   const TIP_INTERVAL_MS = 8000;
   const FADE_MS = 600;
+
+  const HISTORY_COOKIE = 'earthLoadingHistory';
+  const MAX_HISTORY = 12;
 
   const cardEl = document.getElementById('tip-card');
   const imageEl = document.getElementById('tip-image');
@@ -185,10 +295,80 @@
   const emptyEl = document.getElementById('empty');
   const loadingEl = document.getElementById('loading');
   const fillEl = document.getElementById('progress-fill');
+  const historyBtn = document.getElementById('history-btn');
+  const historyPanel = document.getElementById('history-panel');
+  const historyList = document.getElementById('history-list');
 
   let tipStartTime = 0;
   let lastTipTime = 0;
   let fetching = false;
+
+  /* ---------- cookies ---------- */
+
+  function setCookie(name, value, days) {
+    const d = new Date();
+    d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+    document.cookie = `${name}=${encodeURIComponent(value)};expires=${d.toUTCString()};path=/`;
+  }
+
+  function getCookie(name) {
+    const nameEQ = name + '=';
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+      let c = ca[i].trim();
+      if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length));
+    }
+    return null;
+  }
+
+  function getHistory() {
+    const raw = getCookie(HISTORY_COOKIE);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(history) {
+    setCookie(HISTORY_COOKIE, JSON.stringify(history), 365);
+  }
+
+  function addToHistory(entry) {
+    const history = getHistory();
+    history.unshift(entry);
+    if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+    saveHistory(history);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const history = getHistory();
+    historyList.innerHTML = '';
+    for (const entry of history) {
+      const li = document.createElement('li');
+      li.className = 'history-item';
+      const date = new Date(entry.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      li.innerHTML =
+        `<span class="history-item-title">${escapeHtml(entry.title)}</span>` +
+        `<span class="history-item-caption">${escapeHtml(entry.caption || '')}</span>` +
+        `<span class="history-item-time">${date}</span>`;
+      li.onclick = () => {
+        window.open(`https://en.wikipedia.org/wiki/${encodeURIComponent(entry.title)}`, '_blank');
+        historyPanel.classList.remove('open');
+      };
+      historyList.appendChild(li);
+    }
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  /* ---------- core app ---------- */
 
   // Strip HTML tags from Wikipedia extmetadata values.
   function stripHtml(html) {
@@ -238,6 +418,7 @@
     const ext = info.extmetadata || {};
     return {
       url,
+      title: page.title || '',
       caption: stripHtml(ext.ImageDescription && ext.ImageDescription.value),
       artist: stripHtml(ext.Artist && ext.Artist.value),
       credit: stripHtml(ext.Credit && ext.Credit.value),
@@ -264,7 +445,14 @@
     loadingEl.classList.remove('visible');
     fetching = false;
 
-    // Crossfade: fade out, swap content, fade in.
+    // Persist to cookie-backed history.
+    addToHistory({
+      title: tip.title,
+      caption: (tip.caption || '').slice(0, 120),
+      ts: Date.now()
+    });
+
+    // Crossfade: fade out card, swap content, fade in on load.
     cardEl.classList.remove('visible');
     imageEl.classList.remove('loaded');
 
@@ -283,13 +471,26 @@
         // Bad image — move on to the next tip immediately.
         loadNextTip();
       };
-
+      imageEl.dataset.title = tip.title;
       imageEl.src = tip.url;
     }, FADE_MS);
 
     tipStartTime = Date.now();
     lastTipTime = Date.now();
   }
+
+  // Click the image to open its Wikipedia article.
+  imageEl.addEventListener('click', () => {
+    const title = imageEl.getAttribute('data-title');
+    if (title) {
+      window.open(`https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`, '_blank');
+    }
+  });
+
+  // Toggle history menu.
+  historyBtn.addEventListener('click', () => {
+    historyPanel.classList.toggle('open');
+  });
 
   // Timer bar: fills 0→100% over the tip interval, then resets.
   function tickTimer() {
@@ -307,6 +508,7 @@
   }
 
   // Start.
+  renderHistory();
   tipStartTime = Date.now();
   lastTipTime = Date.now();
   loadNextTip();
