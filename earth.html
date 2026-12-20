@@ -450,9 +450,6 @@
       imageEl.alt = tip.caption || 'Wikipedia image';
       captionEl.textContent = tip.caption || 'Earth.';
 
-      const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
-      attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
-
       imageEl.onload = () => {
         imageEl.classList.add('loaded');
         cardEl.classList.add('visible');
