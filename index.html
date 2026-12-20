@@ -262,28 +262,31 @@
   function renderTip(tip) {
     emptyEl.hidden = true;
 
-    // Reset visibility so the fade/slide transition re-triggers per tip.
+    // Fade out current card first.
     tipEl.classList.remove('visible');
     imageEl.classList.remove('loaded');
 
-    // Attach handlers BEFORE assigning src so cached/synchronous loads
-    // are not missed.
-    imageEl.onload = () => {
-      imageEl.classList.add('loaded');
-      tipEl.classList.add('visible');
-    };
-    imageEl.onerror = () => {
-      // Bad image — try the next one without stalling the queue.
-      loadNextTip();
-    };
+    // Wait for the fade-out transition to complete before swapping content,
+    // so the old image fades out as the new one fades in (crossfade).
+    setTimeout(() => {
+      imageEl.alt = tip.caption || 'Wikipedia image';
 
-    imageEl.src = tip.url;
-    imageEl.alt = tip.caption || 'Wikipedia image';
+      captionEl.textContent = tip.caption || 'Earth.';
 
-    captionEl.textContent = tip.caption || 'Earth.';
+      const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
+      attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
 
-    const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
-    attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
+      // Attach handlers before assigning src so cached loads are not missed.
+      imageEl.onload = () => {
+        imageEl.classList.add('loaded');
+        tipEl.classList.add('visible');
+      };
+      imageEl.onerror = () => {
+        loadNextTip();
+      };
+
+      imageEl.src = tip.url;
+    }, 600);
   }
 
   function tickTimer() {
