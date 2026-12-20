@@ -92,7 +92,7 @@
     padding-top: 0.5rem;
   }
 
-  /* Progress bar at bottom — Wikipedia blue */
+  /* Per-image timer bar at bottom — Wikipedia blue */
   .progress {
     position: relative;
     z-index: 1;
@@ -106,7 +106,7 @@
     height: 100%;
     width: 0%;
     background: #0645ad;
-    transition: width 400ms ease;
+    transition: none;
   }
 
   /* Loading state before first tip arrives */
@@ -176,7 +176,6 @@
   const API = 'https://en.wikipedia.org/w/api.php';
   const IMAGE_WIDTH = 800;
   const TIP_INTERVAL_MS = 8000;
-  const PROGRESS_CAP = 99;
 
   const tipEl = document.getElementById('tip');
   const imageEl = document.getElementById('tip-image');
@@ -186,9 +185,8 @@
   const loadingEl = document.getElementById('loading');
   const fillEl = document.getElementById('progress-fill');
 
-  let progress = 0;
+  let tipStartTime = 0;
   let loading = false;
-  let lastTipTime = 0;
 
   function stripHtml(html) {
     if (!html) return '';
@@ -212,7 +210,10 @@
     do {
       tip = await fetchRandomTip();
     } while (tip && !hasFullSentenceCaption(tip.caption));
-    if (tip) renderTip(tip);
+    if (tip) {
+      renderTip(tip);
+      tipStartTime = Date.now();
+    }
   }
 
   async function fetchRandomTip() {
@@ -285,24 +286,24 @@
     attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
   }
 
-  // Progress bar: asymptotic creep toward PROGRESS_CAP, never reaches 100%.
-  function tickProgress() {
-    const gap = PROGRESS_CAP - progress;
-    progress += gap * 0.025;
-    if (progress > PROGRESS_CAP - 0.05) progress = PROGRESS_CAP - 0.05;
-    fillEl.style.width = `${progress}%`;
+  function tickTimer() {
+    const elapsed = Date.now() - tipStartTime;
+    const pct = Math.min(100, (elapsed / TIP_INTERVAL_MS) * 100);
+    fillEl.style.width = `${pct}%`;
   }
 
   function loop(now) {
-    tickProgress();
-    if (now - lastTipTime >= TIP_INTERVAL_MS) {
-      lastTipTime = now;
+    tickTimer();
+    if (Date.now() - lastTipTime >= TIP_INTERVAL_MS) {
+      lastTipTime = Date.now();
       loadNextTip();
     }
     requestAnimationFrame(loop);
   }
 
   // Start: load first tip immediately, then on a slow interval.
+  tipStartTime = Date.now();
+  lastTipTime = Date.now();
   loadNextTip();
   requestAnimationFrame(loop);
 </script>
