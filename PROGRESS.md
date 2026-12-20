@@ -6,8 +6,16 @@
 - README.md: project vision
 - TODO.md: planned work
 - PROGRESS.md: this file
-- index.html: Wikipedia API fetch (random File images), tip rendering with caption/attribution, asymptotic progress bar capped at 99%, 8-second tip interval, error retry on bad images
-- Error handling: missing captions fall back to 'Earth.', bad images retry automatically
+- index.html: complete single-file web app
+  - Wikipedia API fetch (random File: namespace images with cache-busting)
+  - Tip rendering with caption + attribution
+  - Full-sentence caption filter (retries until a real sentence is found)
+  - Per-image timer bar (0→100% over 8s, resets each tip)
+  - Crossfade between tips (fade out → swap → fade in)
+  - "Now loading Earth..." animated ellipsis during fetches
+  - Image load errors retry automatically
+  - Wikipedia-inspired styling: paper background, serif type, blue accents
+
 ## In progress
 
 (none yet)
@@ -18,4 +26,4 @@
 
 ## Notes
 
-Agents iterate on the TODO list above. When a task is complete, move it from TODO.md to Done here and update PROGRESS.md.
+Only remaining work: GitHub Pages deploy.

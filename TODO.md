@@ -6,6 +6,6 @@
 - [x] Render tip: image, caption, attribution
 - [x] Animate progress bar that fills slowly but never reaches 100%
 - [x] Queue tips at a slow, steady interval
-- [ ] Handle image load errors / missing captions gracefully
-- [ ] Polish: typography, colors, transitions, responsive sizing
+- [x] Handle image load errors / missing captions gracefully
+- [x] Polish: typography, colors, transitions, responsive sizing
 - [ ] Deploy to GitHub Pages
