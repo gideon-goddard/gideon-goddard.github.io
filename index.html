@@ -51,8 +51,6 @@
     border: 1px solid #a2a9b1;
     padding: 1.5rem;
     max-width: min(720px, 92vw);
-    max-height: 70vh;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -70,8 +68,8 @@
   .tip-image {
     width: 100%;
     height: auto;
-    max-height: 55vh;
-    object-fit: cover;
+    max-height: 60vh;
+    object-fit: contain;
     display: block;
     background: #fff;
   }
@@ -118,6 +116,38 @@
     text-align: center;
     padding-top: 4vh;
   }
+
+  /* Now loading Earth... with animated ellipsis */
+  .loading {
+    color: #54595d;
+    font-size: 1rem;
+    text-align: center;
+    padding-top: 4vh;
+    display: none;
+  }
+
+  .loading.visible {
+    display: block;
+  }
+
+  .dots {
+    display: inline-block;
+    width: 1.2em;
+    overflow: hidden;
+  }
+
+  .dots::after {
+    content: '';
+    animation: ellipsis 1.2s infinite steps(4);
+  }
+
+  @keyframes ellipsis {
+    0% { content: ''; }
+    25% { content: '.'; }
+    50% { content: '..'; }
+    75% { content: '...'; }
+    100% { content: ''; }
+  }
 </style>
 </head>
 <body>
@@ -130,6 +160,7 @@
       <p class="tip-attribution" id="tip-attribution">Wikipedia</p>
     </div>
     <div class="empty" id="empty">Fetching tip</div>
+    <div class="loading" id="loading">Now loading Earth<span class="dots">...</span></div>
   </main>
 
   <div class="progress">
@@ -152,6 +183,7 @@
   const captionEl = document.getElementById('tip-caption');
   const attributionEl = document.getElementById('tip-attribution');
   const emptyEl = document.getElementById('empty');
+  const loadingEl = document.getElementById('loading');
   const fillEl = document.getElementById('progress-fill');
 
   let progress = 0;
@@ -186,6 +218,8 @@
   async function fetchRandomTip() {
     if (loading) return null;
     loading = true;
+    loadingEl.classList.add('visible');
+    emptyEl.hidden = true;
     try {
       const params = new URLSearchParams({
         action: 'query',
@@ -220,8 +254,8 @@
       console.error('Failed to fetch Wikipedia tip:', err);
       return null;
     } finally {
+      loadingEl.classList.remove('visible');
       loading = false;
-    }
   }
 
   function renderTip(tip) {
