@@ -20,6 +20,7 @@
     display: grid;
     grid-template-rows: 1fr auto;
     grid-template-columns: 1fr;
+    position: relative;
   }
 
   /* Backdrop: subtle gradient so the screen never looks completely empty */
@@ -32,7 +33,9 @@
       radial-gradient(circle at 80% 70%, #121824 0%, transparent 45%),
       linear-gradient(180deg, #0b1015 0%, #080b0f 100%);
     filter: blur(40px);
+    transform: translateZ(0);
   }
+
 
   /* Tip panel: centered card holding the image + caption */
   .tips {
@@ -207,15 +210,12 @@
   function renderTip(tip) {
     emptyEl.hidden = true;
 
+    // Reset visibility so the fade/slide transition re-triggers per tip.
+    tipEl.classList.remove('visible');
     imageEl.classList.remove('loaded');
-    imageEl.src = tip.url;
-    imageEl.alt = tip.caption || 'Wikipedia image';
 
-    captionEl.textContent = tip.caption || 'Earth.';
-
-    const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
-    attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
-
+    // Attach handlers BEFORE assigning src so cached/synchronous loads
+    // are not missed.
     imageEl.onload = () => {
       imageEl.classList.add('loaded');
       tipEl.classList.add('visible');
@@ -224,6 +224,14 @@
       // Bad image — try the next one without stalling the queue.
       loadNextTip();
     };
+
+    imageEl.src = tip.url;
+    imageEl.alt = tip.caption || 'Wikipedia image';
+
+    captionEl.textContent = tip.caption || 'Earth.';
+
+    const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
+    attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
   }
 
   async function loadNextTip() {
