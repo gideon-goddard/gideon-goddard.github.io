@@ -6,7 +6,8 @@
 - README.md: project vision
 - TODO.md: planned work
 - PROGRESS.md: this file
-- index.html: static loading screen shell (backdrop, tip panel, progress bar, reveal animation)
+- index.html: Wikipedia API fetch (random File images), tip rendering with caption/attribution, asymptotic progress bar capped at 99%, 8-second tip interval, error retry on bad images
+- Error handling: missing captions fall back to 'Earth.', bad images retry automatically
 ## In progress
 
 (none yet)
