@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zebra Browser Capability Lab</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:#0c1422;color:#eaf2ff;margin:0 auto;padding:16px;max-width:760px}h1{font-size:25px}h2{font-size:19px;margin-top:26px}.card{background:#19283c;border:1px solid #3b526d;border-radius:12px;padding:15px;margin:12px 0}p,.note{color:#b6c5d8;line-height:1.45}button,a.btn,input,textarea{font:inherit}button,a.btn{display:inline-block;background:#8ee2c4;color:#10251e;border:0;border-radius:8px;padding:12px;margin:5px 5px 5px 0;text-decoration:none;font-weight:650}button.secondary,a.secondary{background:#354d6b;color:#fff}button:disabled{opacity:.5}textarea,input[type=text]{width:100%;background:#0e1b2b;color:#fff;border:1px solid #60738b;border-radius:7px;padding:10px}input[type=file]{max-width:100%;margin:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1b2b;padding:12px;border-radius:8px;font-size:12px}small{color:#aabbd0}.status{color:#95e7c9}a{color:#a3d6ff}hr{border:0;border-top:1px solid #3c5069;margin:16px 0}
+</style><style>
+.zpanel{border:1px solid #526582;border-radius:12px;padding:14px;margin:16px 0;background:#101d31}.zpanel input,.zpanel textarea,.zpanel select{max-width:100%;box-sizing:border-box;background:#081321;color:#fff;border:1px solid #667;padding:10px;border-radius:6px}.zpanel input[type=search]{width:100%}.zpanel button{margin:4px;padding:9px}.zpanel pre{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.zrow{border-top:1px solid #415069;padding:9px 0}.zmuted{opacity:.8;font-size:.9em}.zmono{font-family:monospace;overflow-wrap:anywhere}#zApps{max-height:480px;overflow:auto}details{margin:8px 0}summary{cursor:pointer;font-weight:bold}
+</style></head><body>
+<h1>Zebra Browser Capability Lab</h1><p>Tests normal Android/browser integration without privileged access. Use on devices you are authorized to test. Nothing here changes device-management settings or uploads selected files.</p>
+<section class="card" id="quickSave"><h2>Quick access — JSON Save As</h2><p>Open the editor and try Android’s native Save As workflow. The native picker only appears if this browser implements <code>showSaveFilePicker</code>; otherwise use Download or Share.</p><a class="btn" href="#localJsonEditor">Open JSON editor &amp; Save As</a><a class="btn secondary" href="#capabilityLab">Android capability tests</a><p id="quickSaveStatus" class="status">Checking browser support…</p></section>
+<script>document.addEventListener('DOMContentLoaded',()=>{const e=document.getElementById('quickSaveStatus');e.textContent=typeof window.showSaveFilePicker==='function'?'Native Save As API detected. Tap the editor link above.':'Native Save As API unavailable in this browser. JSON Download and Share remain available.';});</script>
+<div class="card"><h2>1. Android file picker</h2><p>Opens the system-selected file provider. Only filenames and sizes are displayed here; contents stay local.</p><input id="files" type="file" multiple><button id="imagePick" class="secondary">Choose an image</button><input id="imageFile" type="file" accept="image/*" hidden><pre id="fileResult">No files selected.</pre></div>
+<div class="card"><h2>2. Share sheet</h2><p>Try Android's native share interface if Chrome supports the Web Share API.</p><button id="share">Open native share sheet</button><button id="copy" class="secondary">Copy test text</button><pre id="shareResult">Not tested.</pre></div>
+<div class="card"><h2>3. Home app settings</h2><p>Browser intent URLs are not guaranteed to open Android settings. A Play Store redirect or no action is a useful result.</p><a class="btn" href="intent:#Intent;action=android.settings.HOME_SETTINGS;end">Home app settings</a><a class="btn secondary" href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;end">Home activity</a><a class="btn secondary" href="intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end">App settings</a><p><small>GoLauncher installed package: <code>com.homedepot.sa.xp.golauncher</code></small></p></div>
+<div class="card"><h2>4. Registered deep links</h2><p>These are ordinary links that may open an installed app. No app is guaranteed to be installed.</p><a class="btn" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">YouTube HTTPS</a><a class="btn secondary" href="vnd.youtube:dQw4w9WgXcQ">YouTube scheme</a><a class="btn secondary" href="https://www.google.com/maps/search/?api=1&amp;query=New+York">Maps HTTPS</a><a class="btn secondary" href="geo:0,0?q=New+York">Maps geo</a><a class="btn secondary" href="mailto:test@example.com?subject=Zebra%20Test">Email composer</a><a class="btn secondary" href="tel:5550100">Dialer</a><a class="btn secondary" href="https://play.google.com/store/apps/details?id=com.gau.go.launcherex">Public GO Launcher listing</a><hr><label for="customUrl">Custom normal URL (http/https, mailto, tel, geo only)</label><input id="customUrl" type="text" placeholder="https://example.com"><button id="goUrl" class="secondary">Open URL</button><pre id="urlResult">No custom URL opened.</pre></div>
+<div class="card"><h2>5. Browser capability checks</h2><button id="check">Run checks</button><button id="fullscreen" class="secondary">Request fullscreen</button><button id="notify" class="secondary">Check notification permission</button><pre id="capResult">Not tested.</pre><p><small>Permission requests require user interaction. Browser APIs may be unavailable due to HTTPS trust, permissions, or policy.</small></p></div>
+<div class="card"><h2>6. Chrome diagnostic pages</h2><p>These are best typed into Chrome's address bar. Some internal URLs won't work as clickable links from websites.</p><div id="diag"></div><pre id="copyResult">Tap Copy, then paste into Chrome's address bar.</pre></div>
+<div class="card"><h2>7. Record observations</h2><textarea id="notes" rows="5" placeholder="What opened? What failed? Any error messages?"></textarea><button id="copyNotes">Copy observations</button><button id="clearNotes" class="secondary">Clear observations</button><p><small>Notes are stored only in this browser's local storage, when available.</small></p></div>
+<script>
+'use strict';const $=id=>document.getElementById(id);const show=(id,v)=>$(id).textContent=v;
+$('files').addEventListener('change',e=>show('fileResult',Array.from(e.target.files||[]).map(f=>`${f.name} — ${f.size} bytes — ${f.type||'unknown type'}`).join('\n')||'No files selected.'));
+$('imagePick').onclick=()=>$('imageFile').click();$('imageFile').onchange=e=>show('fileResult',Array.from(e.target.files||[]).map(f=>`${f.name} — ${f.size} bytes`).join('\n')||'No image selected.');
+$('share').onclick=async()=>{if(!navigator.share){show('shareResult','Web Share API unavailable.');return;}try{await navigator.share({title:'Zebra Browser Test',text:'Testing the Android share sheet',url:'https://example.com/'});show('shareResult','Share interface returned successfully.');}catch(e){show('shareResult',e.name+': '+e.message);}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('Zebra Browser Capability Lab');show('shareResult','Test text copied.');}catch(e){show('shareResult','Copy failed: '+e.message);}};
+$('goUrl').onclick=()=>{const s=$('customUrl').value.trim();if(!/^(https?:\/\/|mailto:|tel:|geo:)/i.test(s)){show('urlResult','Unsupported scheme.');return;}show('urlResult','Opening: '+s);location.href=s;};
+$('check').onclick=()=>{const v=[['Secure context',isSecureContext],['Web Share',!!navigator.share],['Clipboard',!!navigator.clipboard],['Fullscreen',!!document.documentElement.requestFullscreen],['Geolocation API',!!navigator.geolocation],['Camera API',!!navigator.mediaDevices?.getUserMedia],['Service Worker',!!navigator.serviceWorker],['Local storage',(()=>{try{localStorage.setItem('zebra-test','1');localStorage.removeItem('zebra-test');return true}catch{return false}})()],['User agent',navigator.userAgent],['Online indicator',navigator.onLine]];show('capResult',v.map(([k,val])=>k+': '+val).join('\n'));};
+$('fullscreen').onclick=async()=>{try{await document.documentElement.requestFullscreen();show('capResult','Fullscreen requested successfully.');}catch(e){show('capResult','Fullscreen failed: '+e.message);}};
+$('notify').onclick=()=>show('capResult','Notification API: '+(typeof Notification==='undefined'?'unavailable':Notification.permission)+'\n(No permission requested.)');
+const urls=['chrome://version','chrome://policy','chrome://gpu','chrome://settings','chrome://downloads','chrome://flags','chrome://net-export'];for(const u of urls){const b=document.createElement('button');b.className='secondary';b.textContent='Copy '+u;b.onclick=async()=>{try{await navigator.clipboard.writeText(u);show('copyResult','Copied: '+u)}catch{show('copyResult','Copy unavailable. Type: '+u)}};$('diag').append(b)}
+try{$('notes').value=localStorage.getItem('zebra-lab-notes')||''}catch{}$('notes').oninput=()=>{try{localStorage.setItem('zebra-lab-notes',$('notes').value)}catch{}};$('copyNotes').onclick=async()=>{try{await navigator.clipboard.writeText($('notes').value);alert('Copied')}catch{alert('Clipboard unavailable')}};$('clearNotes').onclick=()=>{$('notes').value='';try{localStorage.removeItem('zebra-lab-notes')}catch{}};
+</script>
+<section class="card" id="fileInspector">
+<h2>8. Selected File Inspector</h2>
+<p>Choose files from Android DocumentsUI to display their contents here. Nothing is uploaded to a server. The picker grants access only to files you select.</p>
+<label for="inspectFiles">Select one or more files</label>
+<input id="inspectFiles" type="file" multiple style="width:100%;padding:12px;margin:8px 0" />
+<label for="inspectTextOnly"><input id="inspectTextOnly" type="checkbox" checked /> Limit text preview to 2 MB per file</label>
+<p id="inspectStatus" aria-live="polite">No files selected.</p>
+<div id="inspectOutput"></div>
+</section>
+<style>
+#fileInspector .file-result{border:1px solid #50617b;border-radius:10px;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+#fileInspector pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto;background:#07101c;color:#dceaff;padding:12px;border-radius:8px;font-size:12px}
+#fileInspector img,#fileInspector video{display:block;max-width:100%;max-height:360px;margin:12px auto}
+#fileInspector audio{max-width:100%}
+#fileInspector button{margin:6px 8px 6px 0}
+</style>
+<script>
+(()=>{
+'use strict';
+const input=document.getElementById('inspectFiles');
+const output=document.getElementById('inspectOutput');
+const status=document.getElementById('inspectStatus');
+const limit=document.getElementById('inspectTextOnly');
+const maxPreview=2*1024*1024;
+let activeUrls=[];
+function el(tag,content){const n=document.createElement(tag);if(content!==undefined)n.textContent=content;return n;}
+function button(text,action){const b=el('button',text);b.type='button';b.addEventListener('click',action);return b;}
+function textType(file){return /^(text\/|application\/(json|xml|javascript|x-javascript|x-sh|yaml|x-yaml|.*\+json|.*\+xml))/.test(file.type)||/\.(txt|log|json|jsonl|xml|csv|tsv|md|html?|css|js|mjs|yaml|yml|ini|cfg|conf|properties|sh|py|java|kt|sql|gradle)$/i.test(file.name);}
+function size(bytes){return bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB';}
+function safeMedia(file,box,tag){const url=URL.createObjectURL(file);activeUrls.push(url);const node=document.createElement(tag);node.src=url;node.controls=tag!=='img';node.preload='metadata';box.append(node);}
+async function inspect(file){
+ const box=el('article');box.className='file-result';output.append(box);
+ box.append(el('h3',file.name),el('p',size(file.size)+' · '+(file.type||'Unknown MIME type')+' · Last modified: '+new Date(file.lastModified).toLocaleString()));
+ try{
+  if(file.type.startsWith('image/')){safeMedia(file,box,'img');return;}
+  if(file.type.startsWith('audio/')){safeMedia(file,box,'audio');return;}
+  if(file.type.startsWith('video/')){safeMedia(file,box,'video');return;}
+  if(file.type==='application/pdf'){
+   box.append(el('p','PDF selected. This inspector does not parse PDF text.'));
+   const url=URL.createObjectURL(file);activeUrls.push(url);
+   const a=el('a','Open selected PDF');a.href=url;a.target='_blank';a.rel='noopener';box.append(a);return;
+  }
+  if(!textType(file)){
+   box.append(el('p','Binary or unsupported file. Contents are not decoded as text.'));
+   const head=new Uint8Array(await file.slice(0,64).arrayBuffer());
+   box.append(el('pre','First '+head.length+' bytes (hex):\n'+Array.from(head,b=>b.toString(16).padStart(2,'0')).join(' ')));
+   return;
+  }
+  const count=limit.checked?Math.min(file.size,maxPreview):file.size;
+  if(count>8*1048576){box.append(el('p','File is too large to display at once. Enable the 2 MB preview limit.'));return;}
+  const content=await file.slice(0,count).text();
+  let shown=content;
+  if(/\.(json)$/i.test(file.name)&&count===file.size){try{shown=JSON.stringify(JSON.parse(content),null,2)}catch{}}
+  if(count<file.size)box.append(el('p','Showing the first '+size(count)+' of '+size(file.size)+'.'));
+  const pre=el('pre',shown);box.append(pre);
+  box.append(button('Copy displayed text',async()=>{try{await navigator.clipboard.writeText(shown);status.textContent='Copied text from '+file.name}catch{status.textContent='Clipboard unavailable; select the text manually.'}}));
+ }catch(err){box.append(el('p','Could not read this file: '+String(err.message||err)));}
+}
+input.addEventListener('change',async()=>{
+ activeUrls.forEach(url=>URL.revokeObjectURL(url));activeUrls=[];output.replaceChildren();
+ const files=Array.from(input.files||[]);
+ status.textContent=files.length?files.length+' selected file(s). Reading...':'No files selected.';
+ for(const file of files)await inspect(file);
+ status.textContent=files.length+' file(s) inspected locally.';
+});
+})();
+</script>
+<section class="card" id="appCatalog"><h2>9. Application Catalog &amp; Launch Tests</h2>
+<p>Application entries appear immediately. Load a JSON file to add all packages from its appInstallWhiteList, disabledApplications, and related fields. A listed package is not proof that it is installed or launchable.</p>
+<label for="zConfigFile">Load configuration JSON</label><input id="zConfigFile" type="file" accept=".json,application/json,text/plain">
+<label for="zAppSearch">Search applications</label><input id="zAppSearch" type="search" placeholder="filemanager, note, launcher, minecraft">
+<label for="zAppFilter">Category</label><select id="zAppFilter"><option value="all">All applications</option><option value="file">Files / documents</option><option value="note">Notes / office</option><option value="launcher">Launchers</option><option value="game">Games</option><option value="other">Other</option></select>
+<p id="zAppCount" class="status">Loading catalog…</p><div id="zApps"></div>
+<p><small>Try launch sends a browser intent; Chrome may block it, ignore it, or open the Play Store. It cannot grant permissions or bypass device management.</small></p></section>
+<section class="card"><h2>10. Configuration JSON search &amp; offline simulation</h2>
+<p>Uses the configuration selected above. All processing is local.</p><input id="zJsonSearch" type="search" placeholder="Search keys and values"><button id="zJsonFind">Search JSON</button><button id="zSimulate" class="secondary">Simulate adding GO Launcher EX + Minecraft</button><button id="zDownloadSim" disabled>Save simulated JSON</button><pre id="zJsonResults">Select a JSON file above.</pre></section>
+<section class="card"><h2>11. File sharing / Bluetooth</h2><p>Select a file and open Android's native share sheet. Bluetooth appears only if Android permits it.</p><input id="zShareFile" type="file"><p id="zShareStatus">No file selected.</p><button id="zShareBtn">Share original file</button><button id="zSaveBtn" class="secondary">Save local copy</button><button id="zCopyName" class="secondary">Copy filename</button></section>
+<section class="card"><h2>12. Exportable diagnostic notes</h2><textarea id="zNotes" rows="4" placeholder="Record test results here"></textarea><button id="zExportNotes">Save notes</button><button id="zShareNotes" class="secondary">Share notes</button></section>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), say=(id,t)=>$(id).textContent=t;
+let current=null, cfg=null, simulated=null;
+const starter=`com.android.chrome com.google.android.documentsui com.android.providers.downloads.ui com.android.browser com.android.calculator2 com.android.calendar com.android.camera2 com.android.contacts com.android.deskclock com.android.email com.android.gallery3d com.android.music com.android.soundrecorder com.android.vending com.google.android.gms com.google.android.googlequicksearchbox com.google.android.webview com.google.android.apps.messaging com.homedepot.sa.xp.firstphone com.homedepot.sa.xp.golauncher com.homedepot.sa.xp.fp_filemanager com.homedepot.sa.xp.homedepotbrowser com.homedepot.sa.xp.supporttool com.homedepot.sa.xp.notificationservice com.homedepot.sa.xp.nativeactivities com.homedepot.sa.xp.bluetoothmanager com.homedepot.sa.xp.hdbluetoothmanager com.homedepot.sa.xp.imagecapture com.homedepot.sa.xp.camerascanner com.homedepot.sa.xp.printerservice com.homedepot.sa.xp.myapronwrapper com.homedepot.sa.xp.priceverifierwrapper com.homedepot.sa.xp.pickwrapper com.homedepot.sa.xp.pickfusewrapper com.homedepot.sa.xp.myplanner com.homedepot.sa.xp.serviceconnect com.homedepot.sa.xp.logprocessor com.homedepot.sa.xp.memorycheck com.homedepot.sa.xp.sot com.homedepot.sa.xp.thdcalculator com.homedepot.sa.im.sidekick com.homedepot.sa.im.smartlist com.homedepot.sa.im.inventorymanagement com.homedepot.sa.im.printutility com.homedepot.sa.im.serviceConnect com.homedepot.sa.im.shelfoutscanner com.homedepot.sa.im.storeordering com.homedepot.sa.im.replenishment com.homedepot.sa.rv.receiving com.homedepot.sa.pt.mpos com.homedepot.sa.sd.salesdashboard com.homedepot.sa.sd.storesales com.homedepot.fi.rv.inbound com.homedepot.fi.rv.freightmanagement com.homedepot.fi.rt.returns com.homedepot.fi.rt.mywalks com.homedepot.fi.rt.myBusinessWalks com.homedepot.mytoolbelt com.homedepot.notification.center com.homedepot.ladle com.homedepot.mystorehealth com.homedepot.magicvoice com.homedepot.storewalk com.homedepot.claimsintake com.homedepot.inspectionforms com.homedepot.hhma com.homedepot.sa.xp.devicewifimapper com.homedepot.sa.xp.devicetracker com.homedepot.sa.xp.baywifimapper com.symbol.datawedge com.symbol.rxlogger com.symbol.rxloggerutility com.symbol.tool.stagenow com.symbol.appmgr com.symbol.batterymanager com.symbol.certmgr com.symbol.fusionsettings com.symbol.fusionlogger com.symbol.wificonfig com.symbol.androiddiagnostics com.zebra.workstationconnect com.zebra.mdna.devicetrackercloud com.zebra.wfc.central com.airwatch.androidagent com.airwatch.admin.rm.zebra com.android.launcher com.android.launcher2 com.google.android.apps.youtube com.google.android.apps.maps com.microsoft.office.officehubrow com.hp.android.printservice com.lexmark.print.plugin com.koushikdutta.vysor com.gau.go.launcherex com.mojang.minecraftpe`.split(' ');
+let packages=[...new Set(starter)].sort();
+const classify=p=>/launcher|firstphone/.test(p)?'launcher':/minecraft|game/.test(p)?'game':/file|document|download|storage|gallery|camera|photo|pdf|print/.test(p)?'file':/note|memo|office|text|write|keep|calendar|email|message/.test(p)?'note':'other';
+function linkButton(label,url){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{location.href=url};return b}
+function render(){const q=$('zAppSearch').value.toLowerCase(),f=$('zAppFilter').value;const arr=packages.filter(p=>p.toLowerCase().includes(q)&&(f==='all'||classify(p)===f));say('zAppCount',`${arr.length} shown / ${packages.length} unique packages. ${cfg?'Loaded from selected JSON plus starter packages.':'Starter catalog; load the original JSON for the complete list.'}`);const host=$('zApps');host.replaceChildren();for(const p of arr.slice(0,150)){const d=document.createElement('div');d.className='zrow';const name=document.createElement('div');name.className='zmono';name.textContent=p;d.append(name);const cat=document.createElement('small');cat.textContent=classify(p)+' · listing/intent test only';d.append(cat,document.createElement('br'));const market='https://play.google.com/store/apps/details?id='+encodeURIComponent(p);d.append(linkButton('Play Store',market),linkButton('Android market','market://details?id='+encodeURIComponent(p)),linkButton('Try launch','intent://launch/#Intent;package='+p+';action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end'));host.append(d)}if(arr.length>150){const x=document.createElement('p');x.textContent='Showing first 150. Narrow the search to see the rest.';host.append(x)}}
+$('zAppSearch').oninput=render;$('zAppFilter').onchange=render;
+$('zConfigFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{cfg=JSON.parse(await file.text());const found=new Set(starter);function visit(v,k=''){if(Array.isArray(v)){if(/package|app|white.?list|disabled/i.test(k))for(const item of v)if(typeof item==='string'&&/^[a-zA-Z][\w]*(\.[\w]+)+$/.test(item))found.add(item);for(const x of v)if(typeof x==='object'&&x)visit(x,k)}else if(v&&typeof v==='object')for(const [key,value] of Object.entries(v))visit(value,key)}visit(cfg);packages=[...found].sort();render();say('zJsonResults','Loaded '+file.name+'. Search any JSON key or value below.')}catch(err){say('zJsonResults','Invalid JSON: '+err.message)}};
+$('zJsonFind').onclick=()=>{if(!cfg)return say('zJsonResults','Load a JSON file first.');const q=$('zJsonSearch').value.toLowerCase();if(!q)return say('zJsonResults',JSON.stringify(cfg,null,2).slice(0,100000));let hits=[];function walk(v,path){if(hits.length>=250)return;if(v&&typeof v==='object')for(const [k,x]of Object.entries(v))walk(x,path+'.'+k);else if((path+' '+String(v)).toLowerCase().includes(q))hits.push(path+' = '+JSON.stringify(v))}walk(cfg,'$');say('zJsonResults',hits.join('\n')||'No matches.')};
+$('zSimulate').onclick=()=>{if(!cfg)return say('zJsonResults','Load the JSON first.');simulated=JSON.parse(JSON.stringify(cfg));if(!Array.isArray(simulated.appInstallWhiteList))return say('zJsonResults','No appInstallWhiteList array found.');for(const p of ['com.gau.go.launcherex','com.mojang.minecraftpe'])if(!simulated.appInstallWhiteList.includes(p))simulated.appInstallWhiteList.push(p);$('zDownloadSim').disabled=false;say('zJsonResults','Simulated copy prepared. Nothing has been applied to the Zebra.')};
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}
+$('zDownloadSim').onclick=()=>{if(simulated)download(new Blob([JSON.stringify(simulated,null,2)],{type:'application/json'}),'zebra-simulation-not-for-deployment.json')};
+$('zShareFile').onchange=e=>{current=e.target.files[0]||null;say('zShareStatus',current?current.name+' ('+current.size+' bytes) selected.':'No file selected.')};
+async function shareFile(file){if(!file)return say('zShareStatus','Select a file first.');try{if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]}))return say('zShareStatus','Chrome cannot share this file as an attachment on this device.');await navigator.share({files:[file],title:file.name});say('zShareStatus','Share sheet completed or returned. Confirm transfer in the receiving app.')}catch(e){say('zShareStatus','Sharing unavailable/cancelled: '+e.message)}}
+$('zShareBtn').onclick=()=>shareFile(current);$('zSaveBtn').onclick=()=>current?download(current,current.name):say('zShareStatus','Select a file first.');$('zCopyName').onclick=async()=>{if(!current)return;try{await navigator.clipboard.writeText(current.name);say('zShareStatus','Filename copied.')}catch(e){say('zShareStatus','Clipboard unavailable.')}};
+$('zExportNotes').onclick=()=>download(new Blob([$('zNotes').value],{type:'text/plain'}),'zebra-notes.txt');$('zShareNotes').onclick=()=>shareFile(new File([$('zNotes').value],'zebra-notes.txt',{type:'text/plain'}));render();
+})();
+</script><section class="card" id="localJsonEditor"><h2>13. Local JSON Editor — Save / Share Copy</h2>
+<p>Select a JSON file, edit it locally, validate the syntax, then download or share a <strong>separate copy</strong>. This never writes over the source or uploads to a server.</p>
+<label for="zeFile">Open JSON file</label><input type="file" id="zeFile" accept=".json,application/json,text/plain">
+<p id="zeStatus" class="status">No file loaded.</p>
+<textarea id="zeText" rows="16" spellcheck="false" placeholder="JSON content appears here. You can also paste JSON directly."></textarea>
+<button id="zeValidate">Validate JSON</button><button id="zeFormat" class="secondary">Format JSON</button>
+<button id="zeNativeSave">Native Save As JSON</button><button id="zeSave" class="secondary">Download JSON (fallback)</button><button id="zeShare" class="secondary">Share edited copy (Bluetooth)</button>
+<p><small>Native Save As uses the browser File System Access API when supported; Chrome on Android may not expose it. Download JSON uses Downloads as a fallback. Share requires browser file-sharing support and a permitted target. No active device configuration is modified.</small></p>
+</section>
+<script>
+(()=>{'use strict';
+const file=document.getElementById('zeFile'), editor=document.getElementById('zeText'), status=document.getElementById('zeStatus');
+let filename='configuration.json';
+const report=t=>status.textContent=t;
+file.addEventListener('change',async()=>{const f=file.files?.[0];if(!f)return;filename=f.name;try{editor.value=await f.text();report('Loaded '+f.name+' ('+f.size+' bytes). Original remains unchanged.');}catch(e){report('Could not read file: '+e.message)}});
+const parse=()=>JSON.parse(editor.value);
+const output=()=>{const obj=parse();return new File([JSON.stringify(obj,null,2)+'\n'],filename.replace(/\.json$/i,'')+'_edited.json',{type:'application/json'});};
+document.getElementById('zeValidate').onclick=()=>{try{parse();report('Valid JSON.')}catch(e){report('Invalid JSON: '+e.message)}};
+document.getElementById('zeFormat').onclick=()=>{try{editor.value=JSON.stringify(parse(),null,2);report('JSON formatted locally.')}catch(e){report('Invalid JSON: '+e.message)}};
+document.getElementById('zeNativeSave').onclick=async()=>{let f;try{f=output()}catch(e){report('Invalid JSON: '+e.message);return;}if(typeof window.showSaveFilePicker!=='function'){report('Native Save As is not exposed by this Chrome. Use Download JSON (fallback), or Share edited copy.');return;}try{const h=await window.showSaveFilePicker({suggestedName:f.name,types:[{description:'JSON document',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(await f.text());await w.close();report('Saved JSON through native file picker: '+f.name);}catch(e){report('Native Save As cancelled or unavailable: '+e.message+'. Try Download JSON (fallback).')}};
+document.getElementById('zeSave').onclick=()=>{try{const f=output(),u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);report('Requested download: '+f.name+'. Check Downloads.')}catch(e){report('Save failed: '+e.message)}};
+document.getElementById('zeShare').onclick=async()=>{let f;try{f=output()}catch(e){report('Invalid JSON: '+e.message);return}try{if(!navigator.share||!navigator.canShare?.({files:[f]})){report('This browser does not support sharing JSON file attachments. Use Save edited copy instead.');return}await navigator.share({files:[f],title:f.name});report('Share sheet returned. Confirm receipt on the other device.')}catch(e){report('Share cancelled or unavailable: '+e.message)}};
+})();
+</script>
+<section class="card" id="capabilityLab"><h2>14. Native Android Capability Lab</h2>
+<p><strong>Start here:</strong> You do not need to open DocumentsUI separately. Tap <b>Open Android file picker</b> below; Android should show its system file-selection interface. The chooser shows files, not installed applications. Use the share tests to discover compatible apps.</p>
+<button id="clPick">Open Android file picker</button><input id="clInput" type="file" hidden><button id="clPickMulti" class="secondary">Choose multiple files</button><input id="clMulti" type="file" multiple hidden>
+<pre id="clPicked">No file selected.</pre>
+<h3>Harmless test files</h3><p>Generate sample files containing only demo text. Download one, open it in Android Files/Downloads, and try its three-dot menu or Open with option. Some managed devices hide those actions.</p>
+<button data-sample="txt">Save .txt</button><button data-sample="json">Save .json</button><button data-sample="html">Save .html</button><button data-sample="csv">Save .csv</button>
+<h3>Share-target discovery</h3><p>Try sharing a sample text or JSON file. Android may offer different compatible applications. This does not enumerate installed apps automatically.</p>
+<button id="clShareText">Share sample text file</button><button id="clShareJson">Share sample JSON file</button><button id="clSharePlain" class="secondary">Share plain text</button>
+<h3>Native Save As availability</h3><p>Chrome does not generally expose Android DocumentsUI's Save As dialog directly to webpages. Test whether this browser supports the optional File System Access save picker; otherwise use Downloads.</p>
+<button id="clSaveAs">Try native Save As</button><button id="clDownload" class="secondary">Download sample file</button>
+<h3>Results and observations</h3><pre id="clStatus">Ready. No files leave the device unless you explicitly choose a share target.</pre>
+<textarea id="clNotes" rows="5" placeholder="Which apps appear under Share or Open with? What happened when you tapped Save As?"></textarea>
+<button id="clCopyLog">Copy results</button><button id="clExportLog" class="secondary">Download results</button><button id="clClearLog" class="secondary">Clear results</button>
+<p><small>Only browser-permitted Android interfaces are tested. No enterprise settings, packages, or provisioning files are changed.</small></p></section>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);let entries=[];
+const stamp=()=>new Date().toLocaleString();
+function log(msg){entries.push('['+stamp()+'] '+msg);$('clStatus').textContent=entries.slice(-20).join('\n');}
+function sample(kind){let name,content,type;switch(kind){
+case 'json':name='zebra-demo.json';content=JSON.stringify({demo:true,note:'Sample file only; no device configuration'},null,2)+'\n';type='application/json';break;
+case 'html':name='zebra-demo.html';content='<!doctype html><title>Demo</title><p>Harmless test file</p>';type='text/html';break;
+case 'csv':name='zebra-demo.csv';content='kind,value\ndemo,1\n';type='text/csv';break;
+default:name='zebra-demo.txt';content='Zebra capability lab sample text. No device data.\n';type='text/plain';}
+return new File([content],name,{type});}
+function download(f){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);log('Download requested: '+f.name+' — check Downloads.');}
+async function shareFile(f){try{if(!navigator.share){log('Web Share API unavailable.');return;}if(!navigator.canShare?.({files:[f]})){log('File attachments not supported by share sheet for '+f.name+'. Try plain text or download.');return;}await navigator.share({title:f.name,files:[f]});log('Share sheet completed for '+f.name+'; verify recipient received it.');}catch(e){log('Share cancelled or failed: '+e.message);}}
+$('clPick').onclick=()=>$('clInput').click();$('clPickMulti').onclick=()=>$('clMulti').click();
+for(const id of ['clInput','clMulti'])$(id).addEventListener('change',()=>{const fs=[...$(id).files];$('clPicked').textContent=fs.length?fs.map(f=>f.name+' — '+f.size+' bytes — '+(f.type||'unknown type')).join('\n'):'No file selected';log('Picker returned '+fs.length+' file(s).');});
+document.querySelectorAll('[data-sample]').forEach(b=>b.onclick=()=>download(sample(b.dataset.sample)));
+$('clShareText').onclick=()=>shareFile(sample('txt'));$('clShareJson').onclick=()=>shareFile(sample('json'));
+$('clSharePlain').onclick=async()=>{try{if(!navigator.share)throw Error('Web Share unavailable');await navigator.share({title:'Zebra sample',text:'Zebra capability lab harmless test text'});log('Plain-text share sheet completed.');}catch(e){log('Plain-text share: '+e.message)}};
+$('clSaveAs').onclick=async()=>{if(typeof window.showSaveFilePicker!=='function'){log('Native Save As picker API unavailable in this Chrome. Use Download and Android Files.');return;}try{const h=await window.showSaveFilePicker({suggestedName:'zebra-demo.txt',types:[{description:'Text file',accept:{'text/plain':['.txt']}}]});const w=await h.createWritable();await w.write(await sample('txt').text());await w.close();log('Saved sample using native Save As.');}catch(e){log('Native Save As unavailable/cancelled: '+e.message)}};
+$('clDownload').onclick=()=>download(sample('txt'));
+const fullLog=()=>entries.join('\n')+'\n\nObservations:\n'+$('clNotes').value;
+$('clCopyLog').onclick=async()=>{try{await navigator.clipboard.writeText(fullLog());log('Results copied.')}catch(e){log('Clipboard unavailable: '+e.message)}};
+$('clExportLog').onclick=()=>download(new File([fullLog()],'zebra-capability-results.txt',{type:'text/plain'}));
+$('clClearLog').onclick=()=>{entries=[];$('clNotes').value='';$('clStatus').textContent='Results cleared.'};
+log('Capability Lab loaded. Tap Open Android file picker to begin.');
+})();
+</script>
+
+<section class="card" id="stockProfiles"><h2>15. Stock Android Profile Studio — Multiple Save Types</h2>
+<p>Load your configuration in Section 13, then generate an <strong>offline experimental copy</strong>. Choose a launcher arrangement and export JSON, plain text, or a CSV change report. The original remains unchanged; the preview does not install apps, remove enrollment, or modify device policies.</p>
+<label for="spProfile">Profile</label><select id="spProfile" style="width:100%;padding:12px;background:#0e1b2b;color:white"><option value="original">Original configuration (formatted)</option><option value="swap">Swap existing First Phone / Home Depot GoLauncher assignments</option><option value="apps">Add third-party GO Launcher EX and Minecraft to whitelist (offline)</option><option value="combined">Launcher swap + two whitelist additions (offline)</option></select>
+<button id="spBuild">Build from editor JSON</button><button id="spCompare" class="secondary">View changes</button>
+<p id="spStatus" class="status">Load or paste JSON in Section 13 first.</p>
+<label for="spName">Save filename (without extension)</label><input type="text" id="spName" value="zebra-experimental-profile" autocomplete="off">
+<label for="spType">Output type</label><select id="spType" style="width:100%;padding:12px;background:#0e1b2b;color:white"><option value="json">JSON configuration (.json)</option><option value="txt">Readable JSON as text (.txt)</option><option value="csv">Changed fields report (.csv)</option><option value="md">Markdown change report (.md)</option></select>
+<button id="spNative">Native Save As…</button><button id="spDownload" class="secondary">Download copy</button><button id="spShare" class="secondary">Share file / Bluetooth</button>
+<details><summary>Preview generated output</summary><pre id="spPreview">Nothing generated yet.</pre></details>
+<p><small>Native Save As requires showSaveFilePicker, which is often absent on Android Chrome. When unavailable, Download copy saves through Chrome. This page cannot force Android's native DocumentsUI Save As dialog.</small></p>
+</section>
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id);let original=null,modified=null,changes=[];
+const report=t=>$('spStatus').textContent=t;
+function build(){try{original=JSON.parse($('zeText').value);modified=JSON.parse(JSON.stringify(original));const mode=$('spProfile').value;if(mode==='swap'||mode==='combined'){for(const suffix of ['PackageName','ActivityName']){const a='primaryLauncher'+suffix,b='secondaryLauncher'+suffix;const temp=modified[a];modified[a]=modified[b];modified[b]=temp;}}
+if(mode==='apps'||mode==='combined'){if(!Array.isArray(modified.appInstallWhiteList))throw Error('Missing appInstallWhiteList array');for(const pkg of ['com.gau.go.launcherex','com.mojang.minecraftpe'])if(!modified.appInstallWhiteList.includes(pkg))modified.appInstallWhiteList.push(pkg);}
+changes=[];const keys=new Set([...Object.keys(original),...Object.keys(modified)]);for(const k of keys){if(JSON.stringify(original[k])!==JSON.stringify(modified[k]))changes.push({field:k,before:original[k],after:modified[k]});}
+$('spPreview').textContent=JSON.stringify(modified,null,2).slice(0,80000);report('Generated offline copy. '+changes.length+' top-level fields changed. No device settings applied.');return true;}catch(e){report('Could not generate: '+e.message);return false;}}
+function output(){if(!modified)throw Error('Build a profile first');const type=$('spType').value;const name=($('spName').value||'zebra-profile').replace(/[^a-zA-Z0-9._-]/g,'_').replace(/\.(json|txt|csv|md)$/i,'');let body,mime;if(type==='json'){body=JSON.stringify(modified,null,2)+'\n';mime='application/json'}else if(type==='txt'){body=JSON.stringify(modified,null,2)+'\n';mime='text/plain'}else if(type==='csv'){const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';body='field,before,after\n'+changes.map(c=>[c.field,JSON.stringify(c.before),JSON.stringify(c.after)].map(esc).join(',')).join('\n')+'\n';mime='text/csv'}else{body='# Offline Zebra configuration comparison\n\n'+(changes.length?changes.map(c=>'## '+c.field+'\n\nBefore: `'+JSON.stringify(c.before)+'`\n\nAfter: `'+JSON.stringify(c.after)+'`\n').join('\n'):'No changes.\n');mime='text/markdown'}return new File([body],name+'.'+type,{type:mime});}
+function download(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
+$('spBuild').onclick=build;$('spCompare').onclick=()=>{if(!modified&&!build())return;$('spPreview').textContent=changes.length?changes.map(c=>c.field+'\nBEFORE: '+JSON.stringify(c.before)+'\nAFTER: '+JSON.stringify(c.after)).join('\n\n'):'No changes.';$('spPreview').parentElement.open=true;};
+$('spDownload').onclick=()=>{try{const f=output();download(f);report('Download requested: '+f.name)}catch(e){report(e.message)}};
+$('spNative').onclick=async()=>{try{const f=output();if(typeof window.showSaveFilePicker!=='function'){report('Native Save As unsupported by this Chrome. Use Download copy.');return;}const ext='.'+$('spType').value;const handle=await window.showSaveFilePicker({suggestedName:f.name,types:[{description:'Exported file',accept:{[f.type||'application/octet-stream']:[ext]}}]});const stream=await handle.createWritable();await stream.write(await f.text());await stream.close();report('Saved using native picker: '+f.name);}catch(e){report('Native save cancelled or failed: '+e.message)}};
+$('spShare').onclick=async()=>{try{const f=output();if(!navigator.share||!navigator.canShare?.({files:[f]})){report('File sharing unsupported. Use Download copy.');return;}await navigator.share({files:[f],title:f.name});report('Share sheet returned; confirm transfer on receiving device.')}catch(e){report('Sharing failed/cancelled: '+e.message)}};
+})();
+</script>
+</body></html>
