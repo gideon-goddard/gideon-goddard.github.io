@@ -137,18 +137,120 @@
   </div>
 
 <script>
-  // Scaffold placeholder. Real Wikipedia fetching and progress animation
-  // are implemented in the next slice.
-  const tip = document.getElementById('tip');
-  const empty = document.getElementById('empty');
+  // Earth Loading Screen application logic
+  // - Fetches random Wikipedia images (File namespace) with captions
+  // - Renders them as slow-loading tips
+  // - Progress bar creeps toward 99% but never reaches 100%
 
-  function showTip() {
-    empty.hidden = true;
-    tip.classList.add('visible');
+  const API = 'https://en.wikipedia.org/w/api.php';
+  const IMAGE_WIDTH = 800;
+  const TIP_INTERVAL_MS = 8000;
+  const PROGRESS_CAP = 99;
+
+  const tipEl = document.getElementById('tip');
+  const imageEl = document.getElementById('tip-image');
+  const captionEl = document.getElementById('tip-caption');
+  const attributionEl = document.getElementById('tip-attribution');
+  const emptyEl = document.getElementById('empty');
+  const fillEl = document.getElementById('progress-fill');
+
+  let progress = 0;
+  let loading = false;
+  let lastTipTime = 0;
+
+  function stripHtml(html) {
+    if (!html) return '';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return doc.body.textContent.trim();
   }
 
-  // Reveal the shell immediately; content populates once the API slice lands.
-  showTip();
+  async function fetchRandomTip() {
+    if (loading) return null;
+    loading = true;
+    try {
+      const params = new URLSearchParams({
+        action: 'query',
+        generator: 'random',
+        grnnamespace: '6',        // File namespace
+        grnlimit: '1',
+        prop: 'imageinfo',
+        iiprop: 'url|extmetadata|size',
+        iiurlwidth: String(IMAGE_WIDTH),
+        format: 'json',
+        origin: '*'
+      });
+      const res = await fetch(`${API}?${params}`, { mode: 'cors' });
+      if (!res.ok) throw new Error(`Wikipedia API ${res.status}`);
+      const data = await res.json();
+      const pages = data.query && data.query.pages;
+      if (!pages) throw new Error('No pages returned');
+      const page = Object.values(pages)[0];
+      const info = (page.imageinfo && page.imageinfo[0]) || {};
+      const url = info.thumburl || info.url;
+      if (!url) throw new Error('No image URL');
+
+      const ext = info.extmetadata || {};
+      const caption = stripHtml(ext.ImageDescription && ext.ImageDescription.value);
+      const artist = stripHtml(ext.Artist && ext.Artist.value);
+      const credit = stripHtml(ext.Credit && ext.Credit.value);
+      const license = stripHtml(ext.LicenseShortName && ext.LicenseShortName.value);
+
+      return { url, caption, artist, credit, license };
+    } catch (err) {
+      console.error('Failed to fetch Wikipedia tip:', err);
+      return null;
+    } finally {
+      loading = false;
+    }
+  }
+
+  function renderTip(tip) {
+    emptyEl.hidden = true;
+
+    imageEl.classList.remove('loaded');
+    imageEl.src = tip.url;
+    imageEl.alt = tip.caption || 'Wikipedia image';
+
+    captionEl.textContent = tip.caption || 'Earth.';
+
+    const parts = [tip.artist, tip.credit, tip.license].filter(Boolean);
+    attributionEl.textContent = parts.join(' · ') || 'Wikipedia';
+
+    imageEl.onload = () => {
+      imageEl.classList.add('loaded');
+      tipEl.classList.add('visible');
+    };
+    imageEl.onerror = () => {
+      // Bad image — try the next one without stalling the queue.
+      loadNextTip();
+    };
+  }
+
+  async function loadNextTip() {
+    const tip = await fetchRandomTip();
+    if (tip) renderTip(tip);
+  }
+
+  // Progress bar: asymptotic creep toward PROGRESS_CAP, never reaches 100%.
+  function tickProgress() {
+    const gap = PROGRESS_CAP - progress;
+    progress += gap * 0.025;
+    if (progress > PROGRESS_CAP - 0.05) progress = PROGRESS_CAP - 0.05;
+    fillEl.style.width = `${progress}%`;
+  }
+
+  function loop(now) {
+    tickProgress();
+    if (now - lastTipTime >= TIP_INTERVAL_MS) {
+      lastTipTime = now;
+      loadNextTip();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // Start: load first tip immediately, then on a slow interval.
+  loadNextTip();
+  requestAnimationFrame(loop);
 </script>
 </body>
 </html>
